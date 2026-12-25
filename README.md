@@ -169,6 +169,20 @@ pnpm envoke @scripts/hello --verbose
 bun run envoke @scripts/hello --verbose
 ```
 
+## Releasing
+
+Bump `version` in `package.json` and merge it to `main`: [`release.yml`](.github/workflows/release.yml) publishes the new
+version to npm, with provenance. A tag publishes nothing.
+
+No token is kept anywhere. npm believes the build through
+[trusted publishing](https://docs.npmjs.com/trusted-publishers), by its repository, its workflow file and its
+environment, but not by its branch. So the environment has to be named on both sides:
+
+- [GitHub](https://github.com/webbertakken/envoke/settings/environments): the environment `production` accepts the branch
+  `main` alone.
+- [npm](https://www.npmjs.com/package/@takken/envoke/access): the trusted publisher names repository `webbertakken/envoke`,
+  workflow `release.yml` and environment `production`.
+
 ## License
 
 This package is [MIT](./LICENSE) licensed.

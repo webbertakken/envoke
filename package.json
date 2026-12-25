@@ -9,7 +9,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "pnpm build",
-    "test": "node test/exit-codes.test.mjs && node test/flags.test.mjs && node test/dotenv.test.mjs",
+    "test": "node test/exit-codes.test.mjs && node test/flags.test.mjs && node test/dotenv.test.mjs && node test/release.test.mjs",
     "pretest": "pnpm build"
   },
   "keywords": [
