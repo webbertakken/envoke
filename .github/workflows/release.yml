@@ -34,7 +34,7 @@ jobs:
             exit 1
           fi
           echo "Tag matches package version: $PKG_VERSION"
+      # The npm of the pinned Node publishes: trusted publishing needs 11.5 or later. This job may publish in our name,
+      # so it never fetches a newer npm.
       - name: Publish to npm via OIDC trusted publishing
-        run: |
-          npm install -g npm@latest
-          npm publish --access public
+        run: npm publish --access public
