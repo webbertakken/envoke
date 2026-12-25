@@ -1,40 +1,58 @@
 name: Release
 
+# Publishes a new version once it is on `main` (README "Releasing"). npm believes a build by its repository, this
+# file's name and the environment `production`, never by its branch, and that environment accepts `main` alone.
+
 on:
   push:
-    tags:
-      - 'v*'
+    branches: [main]
+    paths: [package.json]
+  workflow_dispatch:
 
 permissions:
-  id-token: write
   contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
 
 jobs:
   publish:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment:
+      name: production
+      deployment: false
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
-      - name: Resolve pnpm store path
-        id: pnpm-store
-        run: echo "path=$(pnpm store path --silent)" >> "$GITHUB_OUTPUT"
-      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          path: ${{ steps.pnpm-store.outputs.path }}
-          key: pnpm-store-${{ runner.os }}-${{ hashFiles('pnpm-lock.yaml') }}
-          restore-keys: pnpm-store-${{ runner.os }}-
+          persist-credentials: false
+      # Nothing of an earlier run comes in: this job may publish in our name.
+      - uses: jdx/mise-action@409a78585f16b1cb5a75497118d8054c35839b01 # v5.6.2
+        with:
+          cache: false
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
-      - name: Verify tag matches package version
+      - name: Is this version on npm already?
+        id: published
         run: |
-          PKG_VERSION="v$(node -p "require('./package.json').version")"
-          if [ "$GITHUB_REF_NAME" != "$PKG_VERSION" ]; then
-            echo "Tag $GITHUB_REF_NAME does not match package version $PKG_VERSION" >&2
-            exit 1
+          set -euo pipefail
+          version=$(node -p "require('./package.json').version")
+          # The list, not the one version: a register that does not answer fails here.
+          versions=$(npm view @takken/envoke versions --json)
+          if jq -e --arg version "$version" 'any(.[]; . == $version)' <<<"$versions" > /dev/null; then
+            echo "already=true" >> "$GITHUB_OUTPUT"
+            echo "@takken/envoke $version is on npm already: nothing to publish"
+          else
+            echo "already=false" >> "$GITHUB_OUTPUT"
+            echo "@takken/envoke $version is new"
           fi
-          echo "Tag matches package version: $PKG_VERSION"
       # The npm of the pinned Node publishes: trusted publishing needs 11.5 or later. This job may publish in our name,
       # so it never fetches a newer npm.
       - name: Publish to npm via OIDC trusted publishing
+        if: steps.published.outputs.already == 'false'
         run: npm publish --access public
