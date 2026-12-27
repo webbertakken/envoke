@@ -2,6 +2,7 @@ import { existsSync } from 'node:fs'
 import { spawnSync } from 'child_process'
 import boxen from 'boxen'
 import { dirname, join } from 'node:path'
+import { findCompiler } from './findCompiler'
 import { getRootPath } from './getRootPath'
 import { ArgsError, parseArgs } from './parseArgs'
 import { loadEnvFiles } from './loadEnvFiles'
@@ -84,24 +85,20 @@ if (script) {
     process.exit(directResult.status ?? 1)
   }
 
-  // Read tsconfig to get path mappings
-  // Resolve tsc from the user's project
-  let tscBin: string
-  try {
-    const userRequire = createRequire(join(currentPath, 'package.json'))
-    const typescriptPackageJson = userRequire.resolve('typescript/package.json')
-    tscBin = join(dirname(typescriptPackageJson), 'bin', 'tsc')
-  } catch {
-    error('Failed to find TypeScript in project. Is TypeScript installed?')
+  // Read tsconfig to get path mappings, by the compiler of the user's project
+  const compiler = findCompiler(currentPath)
+  if (!compiler) {
+    error('Failed to find TypeScript in project. Is typescript or tsrs installed?')
     process.exit(1)
   }
+  debug(`Reading tsconfig by ${compiler.name}`)
 
-  const runTsConfig = spawnSync(process.execPath, [tscBin, '--showConfig'], {
+  const runTsConfig = spawnSync(process.execPath, [compiler.bin, '--showConfig'], {
     stdio: ['pipe', 'pipe', 'ignore'],
     cwd: currentPath,
   })
   if (runTsConfig.status !== 0) {
-    error('Failed to run tsc --showConfig.')
+    error(`Failed to run ${compiler.name} --showConfig.`)
     process.exit(1)
   }
   const tsConfigString = runTsConfig.stdout?.toString()
