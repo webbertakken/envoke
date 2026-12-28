@@ -1,6 +1,6 @@
 {
   "name": "@takken/envoke",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Convenience package for running scripts in TypeScript projects with support for tsconfig paths.",
   "type": "module",
   "main": "./dist/index.js",
@@ -9,7 +9,7 @@
     "build": "tsc",
     "typecheck": "tsc --noEmit",
     "prepublishOnly": "pnpm build",
-    "test": "node test/exit-codes.test.mjs && node test/flags.test.mjs && node test/dotenv.test.mjs && node test/release.test.mjs",
+    "test": "node test/exit-codes.test.mjs && node test/flags.test.mjs && node test/dotenv.test.mjs && node test/release.test.mjs && node test/compiler.test.mjs",
     "pretest": "pnpm build"
   },
   "keywords": [
@@ -36,9 +36,11 @@
   },
   "devDependencies": {
     "@types/node": "^26.6.5",
+    "tsrs": "^7.1.0",
     "typescript": "^7.0.0"
   },
   "peerDependencies": {
+    "tsrs": ">=7.1.0",
     "typescript": ">=4.0.0"
   },
   "engines": {
@@ -57,5 +59,13 @@
     "README.md",
     "LICENSE"
   ],
-  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9"
+  "packageManager": "pnpm@12.30.1+sha512.d097715d3b7b03933428fe0674dbcebd8feba73d08a05d9e0280138846b4aefecf56d8bf809fca0cd7e7362f28e16cb5fdd5fcd9effd5b44269da9895d4ac7a9",
+  "peerDependenciesMeta": {
+    "tsrs": {
+      "optional": true
+    },
+    "typescript": {
+      "optional": true
+    }
+  }
 }
